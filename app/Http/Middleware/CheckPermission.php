@@ -16,7 +16,7 @@ class CheckPermission
             return redirect()->route('admin.login')->with('error', 'Silakan login terlebih dahulu.');
         }
 
-        $userRole  = session('admin_role', PermissionConfig::GURU);
+        $userRole  = session('admin_role', PermissionConfig::OPERATOR_TU);
         $userEmail = session('admin_email', 'unknown');
 
         if (!PermissionConfig::hasPermission($userRole, $permission)) {

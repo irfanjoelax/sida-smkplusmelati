@@ -89,8 +89,8 @@ class OcrController extends Controller
         }
 
         $ocrQueue = session('ocr_queue', []);
-        $docTypes = Document::TYPES;
-        $typeMeta = Document::TYPE_META;
+        $docTypes = Document::getTypes();
+        $typeMeta = Document::getTypeMetaMap();
         return view('admin.ocr-review', compact('ocrQueue', 'docTypes', 'typeMeta'));
     }
 

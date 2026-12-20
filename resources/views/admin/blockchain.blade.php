@@ -32,7 +32,7 @@
                 <div style="width:36px;height:36px;border-radius:10px;background:{{ $c['bg'] }};border:1.5px solid {{ $c['border'] }};display:flex;align-items:center;justify-content:center;margin-bottom:10px">
                     <i data-lucide="{{ $c['icon'] }}" style="width:16px;height:16px;color:{{ $c['icon_color'] }}"></i>
                 </div>
-                <div style="font-size:24px;font-weight:800;color:#1e3a8a;font-family:'Plus Jakarta Sans',sans-serif;line-height:1;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $c['val'] }}</div>
+                <div style="font-size:clamp(18px,4vw,24px);font-weight:800;color:#1e3a8a;font-family:'Plus Jakarta Sans',sans-serif;line-height:1.1;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $c['val'] }}</div>
                 <div style="font-size:11.5px;font-weight:600;color:#64748b">{{ $c['label'] }}</div>
             </div>
         @endforeach
@@ -40,11 +40,11 @@
 
     <!-- Search Form + Action Buttons -->
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <div style="flex:1;background:#fff;border:1.5px solid #e0e7ff;border-radius:12px;display:flex;align-items:center;gap:10px;padding:10px 16px;box-shadow:0 1px 4px rgba(37,99,235,0.06)">
+        <div style="flex:1;min-width:220px;background:#fff;border:1.5px solid #e0e7ff;border-radius:12px;display:flex;align-items:center;gap:10px;padding:10px 16px;box-shadow:0 1px 4px rgba(37,99,235,0.06)">
             <i data-lucide="search" style="width:16px;height:16px;color:#3b82f6;flex-shrink:0"></i>
-            <form action="{{ route('admin.blockchain') }}" method="GET" style="flex:1;display:flex">
+            <form action="{{ route('admin.blockchain') }}" method="GET" style="flex:1;min-width:0;display:flex">
                 <input type="text" name="search" placeholder="Cari TX ID, hash SHA-256, nama dokumen..." value="{{ request('search') }}"
-                       style="flex:1;font-size:13px;background:transparent;outline:none;border:none;color:#1e3a8a;font-family:'Inter',sans-serif">
+                       style="flex:1;min-width:0;font-size:13px;background:transparent;outline:none;border:none;color:#1e3a8a;font-family:'Inter',sans-serif">
             </form>
         </div>
         <form action="{{ route('admin.blockchain.sync') }}" method="POST">

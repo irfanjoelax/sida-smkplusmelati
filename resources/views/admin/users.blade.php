@@ -31,7 +31,7 @@
             <span style="color:#2563eb;font-weight:600">Super Admin</span> (akses penuh) ·
             <span style="color:#1d4ed8;font-weight:600">Admin</span> (kelola dokumen) ·
             <span style="color:#0369a1;font-weight:600">Operator/TU</span> (upload dokumen) ·
-            <span style="color:#0f766e;font-weight:600">Guru</span> (upload dokumen)
+            <span style="color:#0f766e;font-weight:600">Kepala Sekolah</span> (persetujuan dokumen)
         </div>
     </div>
 
@@ -72,8 +72,8 @@
                             $roleStyleMap = [
                                 'Super Admin' => 'background:#f3e8ff;color:#7e22ce;border:1px solid #d8b4fe',
                                 'Admin'       => 'background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe',
-                                'Operator'    => 'background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc',
-                                'Guru'        => 'background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4',
+                                'Operator'       => 'background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc',
+                                'Kepala Sekolah' => 'background:#f0fdfa;color:#0f766e;border:1px solid #99f6e4',
                             ];
                             $roleBadgeStyle = $roleStyleMap[$u->role] ?? 'background:#f1f5f9;color:#334155;border:1px solid #cbd5e1';
                         @endphp
@@ -127,10 +127,10 @@
     </div>
 
     <!-- ─── MODAL: ADD/EDIT USER ─── -->
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4" 
-         x-show="modalOpen" x-transition style="display: none;">
-        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" @click="modalOpen = false"></div>
-        <div style="position:relative;background:#fff;border:1.5px solid #e0e7ff;border-radius:18px;width:100%;max-width:440px;overflow:hidden;box-shadow:0 20px 40px rgba(37,99,235,0.15)">
+    <div class="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
+         x-show="modalOpen" x-transition style="display: none; -webkit-overflow-scrolling: touch;">
+        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" @click="modalOpen = false"></div>
+        <div style="position:relative;background:#fff;border:1.5px solid #e0e7ff;border-radius:18px;width:100%;max-width:440px;max-height:90dvh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(37,99,235,0.15);margin:auto 0" @click.stop>
             <div style="padding:16px 20px;border-bottom:1.5px solid #e0e7ff;display:flex;justify-content:space-between;align-items:center;background:#f8faff">
                 <div style="display:flex;align-items:center;gap:10px">
                     <div style="width:36px;height:36px;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:10px;display:flex;align-items:center;justify-content:center">
@@ -150,7 +150,7 @@
                     <input type="hidden" name="_method" value="PUT">
                 </template>
                 
-                <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+                <div style="padding:20px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;max-height:70dvh;-webkit-overflow-scrolling:touch">
                     <div>
                         <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:5px">Nama Lengkap *</label>
                         <input type="text" name="name" x-model="form.name" placeholder="Contoh: Sri Mulyani, M.Pd"
@@ -176,7 +176,7 @@
                         </div>
                     </div>
                     
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <div class="user-modal-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
                         <div>
                             <label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:5px">Peran / Hak Akses</label>
                             <select name="role" x-model="form.role" style="width:100%;padding:9px 12px;background:#fff;border:1.5px solid #cbd5e1;border-radius:9px;font-size:13px;color:#1e3a8a;outline:none">
@@ -217,7 +217,7 @@
                 name: '{{ old('name') }}',
                 email: '{{ old('email') }}',
                 password: '',
-                role: '{{ old('role', 'Guru') }}',
+                role: '{{ old('role', 'Kepala Sekolah') }}',
                 status: '{{ old('status', 'Aktif') }}'
             },
 
@@ -238,7 +238,7 @@
                     name: '',
                     email: '',
                     password: '',
-                    role: 'Guru',
+                    role: 'Kepala Sekolah',
                     status: 'Aktif'
                 };
                 this.modalOpen = true;
@@ -261,4 +261,11 @@
         }
     }
 </script>
+<style>
+@media (max-width: 640px) {
+    .user-modal-two-col {
+        grid-template-columns: 1fr !important;
+    }
+}
+</style>
 @endsection

@@ -56,7 +56,8 @@
                 <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap">
                     @if($matchedDoc)
                         @php
-                            $meta = \App\Models\Document::TYPE_META[$matchedDoc['document_type']] ?? \App\Models\Document::TYPE_META['Dokumen Lainnya'];
+                            $typeMetaMap = \App\Models\Document::getTypeMetaMap();
+                            $meta = $typeMetaMap[$matchedDoc['document_type']] ?? \App\Models\Document::TYPE_META['Dokumen Lainnya'];
                         @endphp
                         <div style="display:inline-flex;align-items:center;gap:6px;padding:6px 16px;border-radius:999px;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;font-size:12.5px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif">
                             <span>{{ $meta['emoji'] }}</span>
@@ -176,7 +177,8 @@
                 <div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap">
                     @if($matchedDoc)
                         @php
-                            $meta = \App\Models\Document::TYPE_META[$matchedDoc['document_type']] ?? \App\Models\Document::TYPE_META['Dokumen Lainnya'];
+                            $typeMetaMap = \App\Models\Document::getTypeMetaMap();
+                            $meta = $typeMetaMap[$matchedDoc['document_type']] ?? \App\Models\Document::TYPE_META['Dokumen Lainnya'];
                         @endphp
                         <div style="display:inline-flex;align-items:center;gap:6px;padding:6px 16px;border-radius:999px;background:#fef3c7;border:1px solid #fde68a;color:#92400e;font-size:12.5px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif">
                             <span>{{ $meta['emoji'] }}</span>

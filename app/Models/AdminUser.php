@@ -23,23 +23,23 @@ class AdminUser extends Authenticatable
         'password' => 'hashed',
     ];
 
-    const ROLES = ['Super Admin', 'Admin', 'Operator', 'Guru'];
+    const ROLES = ['Super Admin', 'Admin', 'Operator', 'Kepala Sekolah'];
 
     const ROLE_COLORS = [
-        'Super Admin' => 'bg-purple-50 text-purple-700 border-purple-200',
-        'Admin'       => 'bg-blue-50 text-blue-700 border-blue-200',
-        'Operator'    => 'bg-cyan-50 text-cyan-700 border-cyan-200',
-        'Guru'        => 'bg-teal-50 text-teal-700 border-teal-200',
+        'Super Admin'    => 'bg-purple-50 text-purple-700 border-purple-200',
+        'Admin'          => 'bg-blue-50 text-blue-700 border-blue-200',
+        'Operator'       => 'bg-cyan-50 text-cyan-700 border-cyan-200',
+        'Kepala Sekolah' => 'bg-teal-50 text-teal-700 border-teal-200',
     ];
 
     /**
      * Deskripsi singkat hak akses per role
      */
     const ROLE_PERMISSIONS = [
-        'Super Admin' => 'Akses penuh ke semua fitur sistem (termasuk persetujuan dokumen & pembubuhan barcode)',
-        'Admin'       => 'Kelola, upload, cetak dokumen, dan pembubuhan barcode (tanpa akses persetujuan dokumen)',
-        'Operator'    => 'Upload & kelola dokumen',
-        'Guru'        => 'Upload & kelola dokumen',
+        'Super Admin'    => 'Akses penuh ke semua fitur sistem (termasuk persetujuan dokumen & pembubuhan barcode)',
+        'Admin'          => 'Kelola, upload, cetak dokumen, dan pembubuhan barcode (tanpa akses persetujuan dokumen)',
+        'Operator'       => 'Upload & kelola dokumen',
+        'Kepala Sekolah' => 'Menyetujui & menolak dokumen (tanpa akses pembubuhan barcode)',
     ];
 
     public function getInitials(): string

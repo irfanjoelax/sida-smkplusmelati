@@ -27,7 +27,8 @@ class BarcodeWatermarkService
         string $verifyUrl,
         ?float $customXRatio = null,
         ?float $customYRatio = null,
-        ?int $customPage = null
+        ?int $customPage = null,
+        ?float $customSizeRatio = null
     ): bool {
         if (!file_exists($absoluteFilePath)) {
             Log::warning("[BarcodeWatermark] File tidak ditemukan di path: {$absoluteFilePath}");
@@ -38,9 +39,9 @@ class BarcodeWatermarkService
 
         try {
             if (str_contains($mime, 'pdf')) {
-                return self::stampPdf($absoluteFilePath, $document, $verifyUrl, $customXRatio, $customYRatio, $customPage);
+                return self::stampPdf($absoluteFilePath, $document, $verifyUrl, $customXRatio, $customYRatio, $customPage, $customSizeRatio);
             } elseif (str_contains($mime, 'image') || str_contains($mime, 'jpeg') || str_contains($mime, 'jpg') || str_contains($mime, 'png')) {
-                return self::stampImage($absoluteFilePath, $document, $verifyUrl, $customXRatio, $customYRatio);
+                return self::stampImage($absoluteFilePath, $document, $verifyUrl, $customXRatio, $customYRatio, $customSizeRatio);
             }
         } catch (\Throwable $e) {
             Log::error("[BarcodeWatermark] Gagal membubuhkan barcode: " . $e->getMessage(), [
@@ -61,7 +62,8 @@ class BarcodeWatermarkService
         string $verifyUrl,
         ?float $customXRatio = null,
         ?float $customYRatio = null,
-        ?int $customPage = null
+        ?int $customPage = null,
+        ?float $customSizeRatio = null
     ): bool {
         // Pastikan pustaka FPDF & FPDI ter-load
         self::ensurePdfLibraries();
@@ -109,7 +111,7 @@ class BarcodeWatermarkService
                     if ($sigPos === null) {
                         $sigPos = self::detectSignatureSlot($pdfPath, 'application/pdf', (float)$size['width'], (float)$size['height']);
                     }
-                    self::drawPdfStampBadge($pdf, $size['width'], $size['height'], $tempQrFile, $document, $sigPos);
+                    self::drawPdfStampBadge($pdf, $size['width'], $size['height'], $tempQrFile, $document, $sigPos, $customSizeRatio);
                 }
             }
 
@@ -136,9 +138,11 @@ class BarcodeWatermarkService
     /**
      * Menggambar HANYA QR Code murni pada dokumen PDF di area tanda tangan pejabat hasil deteksi AI.
      */
-    private static function drawPdfStampBadge(\setasign\Fpdi\Fpdi $pdf, float $pageWidth, float $pageHeight, string $qrImagePath, Document $document, ?array $sigPos = null): void
+    private static function drawPdfStampBadge(\setasign\Fpdi\Fpdi $pdf, float $pageWidth, float $pageHeight, string $qrImagePath, Document $document, ?array $sigPos = null, ?float $customSizeRatio = null): void
     {
-        $qrSize = 22; // mm (ukuran standar TTE digital Indonesia)
+        $qrSize = $customSizeRatio !== null
+            ? max(10, min($pageWidth * 0.40, $pageWidth * $customSizeRatio))
+            : 22; // mm (ukuran default standar TTE digital Indonesia)
         $padding = 1.0; // mm margin putih tipis di sekeliling QR
 
         if ($sigPos && isset($sigPos['x_ratio'], $sigPos['y_ratio'])) {
@@ -170,7 +174,8 @@ class BarcodeWatermarkService
         Document $document,
         string $verifyUrl,
         ?float $customXRatio = null,
-        ?float $customYRatio = null
+        ?float $customYRatio = null,
+        ?float $customSizeRatio = null
     ): bool {
         $info = @getimagesize($imagePath);
         if (!$info) {
@@ -219,9 +224,10 @@ class BarcodeWatermarkService
             return false;
         }
 
-        // Ukuran QR Code proporsional (sekitar 13.5% dari lebar gambar)
-        $qrSize = (int)($origWidth * 0.135);
-        $qrSize = max(110, min(240, $qrSize));
+        // Ukuran QR Code proporsional sesuai pilihan pengguna atau default 13.5% dari lebar gambar
+        $ratio  = $customSizeRatio !== null ? max(0.05, min(0.40, $customSizeRatio)) : 0.135;
+        $qrSize = (int)($origWidth * $ratio);
+        $qrSize = $customSizeRatio !== null ? max(60, $qrSize) : max(110, min(240, $qrSize));
 
         if ($sigPos && isset($sigPos['x_ratio'], $sigPos['y_ratio'])) {
             $x = (int)(($origWidth * $sigPos['x_ratio']) - ($qrSize / 2));

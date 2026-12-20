@@ -8,12 +8,12 @@
     <!-- Top Actions / Filters -->
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
         <!-- Search & Filters -->
-        <form action="{{ route('admin.documents') }}" method="GET" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;min-width:0">
+        <form action="{{ route('admin.documents') }}" method="GET" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;min-width:0;width:100%">
             <!-- Search -->
-            <div style="flex:1;min-width:200px;max-width:380px;background:#fff;border:1.5px solid #e0e7ff;border-radius:12px;display:flex;align-items:center;gap:10px;padding:9px 14px;box-shadow:0 1px 4px rgba(37,99,235,0.06)">
+            <div class="doc-search-box" style="flex:1;min-width:0;max-width:380px;background:#fff;border:1.5px solid #e0e7ff;border-radius:12px;display:flex;align-items:center;gap:10px;padding:9px 14px;box-shadow:0 1px 4px rgba(37,99,235,0.06)">
                 <i data-lucide="search" style="width:16px;height:16px;color:#3b82f6;flex-shrink:0"></i>
                 <input type="text" name="search" placeholder="Cari nama, nomor, NISN..." value="{{ request('search') }}"
-                       style="flex:1;font-size:13px;background:transparent;outline:none;border:none;color:#1e3a8a;font-family:'Inter',sans-serif">
+                       style="flex:1;min-width:0;font-size:13px;background:transparent;outline:none;border:none;color:#1e3a8a;font-family:'Inter',sans-serif">
             </div>
 
             <!-- Type -->
@@ -35,7 +35,7 @@
 
         <!-- Action Buttons -->
         @if(\App\Config\PermissionConfig::can('documents.upload'))
-        <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
+        <div class="doc-action-bar" style="display:flex;align-items:center;gap:10px;flex-shrink:0;flex-wrap:wrap">
             <button @click="openAddModal()"
                     style="display:flex;align-items:center;gap:6px;padding:9px 18px;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;border:none;border-radius:12px;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(37,99,235,0.28);font-family:'Plus Jakarta Sans',sans-serif">
                 <i data-lucide="plus" style="width:16px;height:16px"></i>
@@ -89,6 +89,7 @@
                         <th style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.08em;padding:12px 16px;text-align:left;min-width:120px">Tipe Dokumen</th>
                         <th style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.08em;padding:12px 16px;text-align:left;min-width:60px">Tahun</th>
                         <th style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.08em;padding:12px 16px;text-align:left;min-width:150px">Status</th>
+                        <th style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.08em;padding:12px 16px;text-align:left;min-width:150px">Barcode</th>
                         <th style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.08em;padding:12px 16px;text-align:left;min-width:100px">Hash</th>
                         <th style="font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.08em;padding:12px 16px;text-align:left;min-width:120px">Waktu Upload</th>
                     </tr>
@@ -132,6 +133,25 @@
                                     </span>
                                 @endif
                             </td>
+                            <td style="padding:11px 16px;white-space:nowrap">
+                                @if($doc->isStamped())
+                                    <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;background:#eef2ff;color:#4338ca;border:1.5px solid #c7d2fe">
+                                        <i data-lucide="qr-code" style="width:12px;height:12px"></i> Sudah Dibubuhi
+                                    </span>
+                                @elseif(empty($doc->file_path))
+                                    <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;background:#f8fafc;color:#94a3b8;border:1px solid #e2e8f0">
+                                        Tanpa Berkas
+                                    </span>
+                                @elseif($doc->status === 'Terverifikasi')
+                                    <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;background:#fffbeb;color:#b45309;border:1.5px solid #fde68a">
+                                        <i data-lucide="alert-circle" style="width:12px;height:12px"></i> Belum Dibubuhi
+                                    </span>
+                                @else
+                                    <span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0">
+                                        Belum Dibubuhi
+                                    </span>
+                                @endif
+                            </td>
                             <td style="padding:11px 16px">
                                 <code style="font-family:'Courier New',monospace;font-size:11px;color:#3b82f6" title="{{ $doc->hash }}">{{ substr($doc->hash, 0, 8) }}...{{ substr($doc->hash, -4) }}</code>
                             </td>
@@ -139,7 +159,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" style="text-align:center;padding:48px 16px">
+                            <td colspan="8" style="text-align:center;padding:48px 16px">
                                 <i data-lucide="folder-open" style="width:36px;height:36px;color:#bfdbfe;margin:0 auto 10px;display:block"></i>
                                 <span style="font-size:12.5px;color:#64748b">Tidak ada dokumen ditemukan.</span>
                             </td>
@@ -157,10 +177,10 @@
     </div>
 
     <!-- ─── MODAL: TAMBAH DOKUMEN ─── -->
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4" 
-         x-show="addModalOpen" x-transition style="display: none;">
-        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" @click="addModalOpen = false"></div>
-        <div style="position:relative;background:#fff;border:1.5px solid #e0e7ff;border-radius:18px;width:100%;max-width:620px;overflow:hidden;box-shadow:0 20px 40px rgba(37,99,235,0.15)">
+    <div class="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
+         x-show="addModalOpen" x-transition style="display: none; -webkit-overflow-scrolling: touch;">
+        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" @click="addModalOpen = false"></div>
+        <div style="position:relative;background:#fff;border:1.5px solid #e0e7ff;border-radius:18px;width:100%;max-width:620px;max-height:90dvh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(37,99,235,0.15);margin:auto 0" @click.stop>
             <div style="padding:16px 20px;border-bottom:1.5px solid #e0e7ff;display:flex;justify-content:space-between;align-items:center;background:#f8faff">
                 <div style="display:flex;align-items:center;gap:10px">
                     <div style="width:36px;height:36px;background:#eff6ff;border:1.5px solid #bfdbfe;border-radius:10px;display:flex;align-items:center;justify-content:center">
@@ -176,9 +196,9 @@
 
             <form action="{{ route('admin.documents.store') }}" method="POST" id="addDocForm">
                 @csrf
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;max-height:70vh;overflow-y:auto">
+                <div class="doc-modal-split" style="display:grid;grid-template-columns:1fr 1fr;gap:0;max-height:70dvh;overflow-y:auto;-webkit-overflow-scrolling:touch">
                     <!-- Kiri: Client-side file hasher -->
-                    <div style="padding:20px;display:flex;flex-direction:column;gap:14px;border-right:1px solid #e0e7ff">
+                    <div class="doc-modal-left" style="padding:20px;display:flex;flex-direction:column;gap:14px;border-right:1px solid #e0e7ff">
                         <div style="font-size:11px;font-weight:700;color:#2563eb;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:6px">
                             <i data-lucide="hash" style="width:14px;height:14px"></i> Hash Kriptografis
                         </div>
@@ -212,7 +232,7 @@
                     </div>
 
                     <!-- Kanan: Form fields -->
-                    <div style="padding:20px;display:flex;flex-direction:column;gap:12px">
+                    <div style="padding:20px;display:flex;flex-direction:column;gap:12px;max-height:70dvh;overflow-y:auto;-webkit-overflow-scrolling:touch">
                         <div style="font-size:11px;font-weight:700;color:#2563eb;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:6px">
                             <i data-lucide="edit" style="width:14px;height:14px"></i> Metadata Dokumen
                         </div>
@@ -236,7 +256,7 @@
                             <input type="text" name="document_number" placeholder="Contoh: 100/SK/SMK/2026" style="width:100%;padding:8px 10px;background:#fff;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12.5px;color:#1e3a8a;outline:none" required>
                         </div>
 
-                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                        <div class="doc-modal-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
                             <div>
                                 <label style="font-size:10.5px;font-weight:700;color:#475569;display:block;margin-bottom:4px">NISN / NIM</label>
                                 <input type="text" name="nisn" placeholder="0058912345" style="width:100%;padding:8px 10px;background:#fff;border:1.5px solid #cbd5e1;border-radius:8px;font-size:12.5px;color:#1e3a8a;outline:none">
@@ -265,10 +285,10 @@
     </div>
 
     <!-- ─── MODAL: EDIT DOKUMEN ─── -->
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-4" 
-         x-show="editModalOpen" x-transition style="display: none;">
-        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" @click="editModalOpen = false"></div>
-        <div style="position:relative;background:#fff;border:1.5px solid #e0e7ff;border-radius:18px;width:100%;max-width:480px;overflow:hidden;box-shadow:0 20px 40px rgba(37,99,235,0.15)">
+    <div class="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-4 overflow-y-auto"
+         x-show="editModalOpen" x-transition style="display: none; -webkit-overflow-scrolling: touch;">
+        <div class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" @click="editModalOpen = false"></div>
+        <div style="position:relative;background:#fff;border:1.5px solid #e0e7ff;border-radius:18px;width:100%;max-width:480px;max-height:90dvh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 40px rgba(37,99,235,0.15);margin:auto 0" @click.stop>
             <div style="padding:16px 20px;border-bottom:1.5px solid #e0e7ff;display:flex;justify-content:space-between;align-items:center;background:#f8faff">
                 <div style="display:flex;align-items:center;gap:10px">
                     <div style="width:36px;height:36px;background:#fffbeb;border:1.5px solid #fde68a;border-radius:10px;display:flex;align-items:center;justify-content:center">
@@ -335,10 +355,10 @@
     </div>
 
     <!-- ─── MODAL: PRATINJAU & DETAIL DOKUMEN ─── -->
-    <div class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5" 
-         x-show="viewModalOpen" x-transition style="display: none;" @click="viewModalOpen = false">
-        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
-        <div style="position:relative;background:#fff;border:1.5px solid #cbd5e1;border-radius:20px;width:100%;max-width:1140px;height:90vh;max-height:860px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 25px 60px -15px rgba(15,23,42,0.35)" @click.stop>
+    <div class="fixed inset-0 z-50 flex items-start sm:items-center justify-center p-2.5 sm:p-5 overflow-y-auto"
+         x-show="viewModalOpen" x-transition style="display: none; -webkit-overflow-scrolling: touch;" @click="viewModalOpen = false">
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm"></div>
+        <div style="position:relative;background:#fff;border:1.5px solid #cbd5e1;border-radius:20px;width:100%;max-width:1140px;height:90dvh;max-height:860px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 25px 60px -15px rgba(15,23,42,0.35);margin:auto 0" @click.stop>
             
             <!-- Modal Header -->
             <div style="padding:14px 22px;border-bottom:1.5px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center;background:#f8fafc;flex-shrink:0">
@@ -411,12 +431,23 @@
                     </div>
 
                     <!-- Viewer Container -->
-                    <div style="flex:1;min-height:460px;background:#ffffff;border:1.5px solid #cbd5e1;border-radius:14px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 2px 4px rgba(0,0,0,0.02)">
-                        <!-- PDF Viewer -->
+                    <div class="doc-preview-frame" style="flex:1;min-height:460px;background:#f1f5f9;border:1.5px solid #cbd5e1;border-radius:14px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 2px 4px rgba(0,0,0,0.02)">
+                        <!-- PDF Viewer (PDF.js Canvas — works on Desktop, IDM, and Mobile) -->
                         <template x-if="viewDoc.file_path && isPdfDoc(viewDoc)">
-                            <iframe :src="'/admin/documents/' + viewDoc.id + '/file#toolbar=1&navpanes=0&scrollbar=1&view=FitH'"
-                                    style="width:100%;height:100%;min-height:460px;border:none;background:#ffffff"
-                                    title="Pratinjau PDF"></iframe>
+                            <div style="width:100%;height:100%;min-height:460px;max-height:540px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px;display:flex;flex-direction:column;gap:12px;background:#f1f5f9" class="doc-preview-frame">
+                                <div x-show="pdfLoading" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:48px 16px;color:#475569;font-size:12.5px;font-weight:600">
+                                    <div style="width:28px;height:28px;border:3px solid #cbd5e1;border-top-color:#2563eb;border-radius:50%;animation:spin 0.8s linear infinite"></div>
+                                    <span>Memuat pratinjau PDF...</span>
+                                </div>
+                                <div x-show="pdfError" style="text-align:center;padding:36px 20px">
+                                    <p style="font-size:12.5px;color:#9f1239;font-weight:600;margin:0 0 12px" x-text="pdfError"></p>
+                                    <a :href="'/admin/documents/' + viewDoc.id + '/file'" target="_blank"
+                                       style="display:inline-flex;align-items:center;gap:6px;padding:8px 16px;background:#2563eb;color:#fff;border-radius:8px;font-size:12px;font-weight:700;text-decoration:none">
+                                        Buka PDF di Tab Baru
+                                    </a>
+                                </div>
+                                <div id="pdfPreviewPages" x-show="!pdfLoading && !pdfError" style="display:flex;flex-direction:column;gap:12px;width:100%"></div>
+                            </div>
                         </template>
 
                         <!-- Image Viewer -->
@@ -462,12 +493,26 @@
                     <!-- Status Notification Banner -->
                     <div>
                         <template x-if="viewDoc.status === 'Terverifikasi'">
-                            <div style="display:flex;align-items:flex-start;gap:10px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:12px 14px;color:#166534">
-                                <i data-lucide="check-circle-2" style="width:18px;height:18px;color:#16a34a;flex-shrink:0;margin-top:1px"></i>
-                                <div style="font-size:12px;line-height:1.4">
-                                    <strong style="display:block;font-size:12.5px;color:#15803d;margin-bottom:2px">Dokumen Sah &amp; Disetujui</strong>
-                                    Dokumen ini telah disetujui. Anda dapat melakukan pembubuhan barcode keaslian atau mencetak surat keabsahan.
+                            <div style="display:flex;flex-direction:column;gap:8px">
+                                <div style="display:flex;align-items:flex-start;gap:10px;background:#f0fdf4;border:1.5px solid #86efac;border-radius:12px;padding:12px 14px;color:#166534">
+                                    <i data-lucide="check-circle-2" style="width:18px;height:18px;color:#16a34a;flex-shrink:0;margin-top:1px"></i>
+                                    <div style="font-size:12px;line-height:1.4">
+                                        <strong style="display:block;font-size:12.5px;color:#15803d;margin-bottom:2px">Dokumen Sah &amp; Disetujui</strong>
+                                        <span x-text="viewDoc.is_stamped ? 'Dokumen ini telah disetujui dan sudah dibubuhi barcode keaslian.' : 'Dokumen ini telah disetujui, namun belum dibubuhi barcode.'"></span>
+                                    </div>
                                 </div>
+                                <template x-if="viewDoc.is_stamped">
+                                    <div style="display:flex;align-items:center;gap:8px;background:#eef2ff;border:1.5px solid #c7d2fe;border-radius:10px;padding:9px 12px;color:#3730a3;font-size:12px;font-weight:700">
+                                        <i data-lucide="qr-code" style="width:15px;height:15px;color:#4f46e5;flex-shrink:0"></i>
+                                        <span>Status Barcode: Sudah Dibubuhi</span>
+                                    </div>
+                                </template>
+                                <template x-if="!viewDoc.is_stamped && viewDoc.file_path">
+                                    <div style="display:flex;align-items:center;gap:8px;background:#fffbeb;border:1.5px solid #fde68a;border-radius:10px;padding:9px 12px;color:#b45309;font-size:12px;font-weight:700">
+                                        <i data-lucide="alert-circle" style="width:15px;height:15px;color:#d97706;flex-shrink:0"></i>
+                                        <span>Status Barcode: Belum Dibubuhi</span>
+                                    </div>
+                                </template>
                             </div>
                         </template>
                         <template x-if="viewDoc.status === 'Menunggu Verifikasi'">
@@ -626,9 +671,36 @@
 .table-scroll-container { cursor: grab; }
 .table-scroll-container.is-dragging { cursor: grabbing; user-select: none; }
 
+@keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 900px) {
     .view-modal-grid {
         grid-template-columns: 1fr !important;
+    }
+    .doc-preview-frame {
+        min-height: 260px !important;
+    }
+}
+@media (max-width: 767px) {
+    .doc-search-box {
+        max-width: 100% !important;
+        width: 100% !important;
+        flex: 1 1 100% !important;
+    }
+    .doc-action-bar {
+        width: 100%;
+    }
+    .doc-action-bar > * {
+        flex: 1 1 auto;
+        justify-content: center;
+        min-height: 44px;
+    }
+    .doc-modal-split,
+    .doc-modal-two-col {
+        grid-template-columns: 1fr !important;
+    }
+    .doc-modal-left {
+        border-right: none !important;
+        border-bottom: 1px solid #e0e7ff;
     }
 }
 </style>
@@ -712,6 +784,9 @@
             },
             
             viewDoc: {},
+            pdfLoading: false,
+            pdfError: '',
+            pdfRenderToken: 0,
 
             isPdfDoc(doc) {
                 if (!doc || !doc.file_path) return false;
@@ -777,10 +852,15 @@
 
             openViewModal(doc) {
                 this.viewDoc = doc;
+                this.pdfLoading = false;
+                this.pdfError = '';
                 this.viewModalOpen = true;
                 this.$nextTick(() => {
                     if (window.lucide) {
                         lucide.createIcons();
+                    }
+                    if (this.isPdfDoc(doc)) {
+                        this.renderPdfPreview(doc);
                     }
                 });
                 setTimeout(() => {
@@ -788,6 +868,69 @@
                         lucide.createIcons();
                     }
                 }, 50);
+            },
+
+            async renderPdfPreview(doc) {
+                const token = ++this.pdfRenderToken;
+                this.pdfLoading = true;
+                this.pdfError = '';
+
+                try {
+                    if (!window.pdfjsLib) {
+                        await new Promise((resolve, reject) => {
+                            const s = document.createElement('script');
+                            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+                            s.onload = resolve;
+                            s.onerror = () => reject(new Error('Gagal memuat library PDF.js.'));
+                            document.head.appendChild(s);
+                        });
+                    }
+                    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+                    const res = await fetch('/admin/documents/' + doc.id + '/file?preview=1&t=' + Date.now(), { credentials: 'same-origin' });
+                    if (!res.ok) {
+                        throw new Error('Berkas gagal dimuat (HTTP ' + res.status + ').');
+                    }
+                    const json = await res.json();
+                    if (!json || !json.data) {
+                        throw new Error('Data PDF kosong.');
+                    }
+                    const binStr = atob(json.data);
+                    const bytes = new Uint8Array(binStr.length);
+                    for (let i = 0; i < binStr.length; i++) {
+                        bytes[i] = binStr.charCodeAt(i);
+                    }
+                    if (token !== this.pdfRenderToken) return;
+
+                    const pdf = await pdfjsLib.getDocument({ data: bytes }).promise;
+                    if (token !== this.pdfRenderToken) return;
+
+                    const container = document.getElementById('pdfPreviewPages');
+                    if (!container) return;
+                    container.innerHTML = '';
+
+                    const maxPages = Math.min(pdf.numPages, 15);
+                    for (let pageNum = 1; pageNum <= maxPages; pageNum++) {
+                        const page = await pdf.getPage(pageNum);
+                        if (token !== this.pdfRenderToken) return;
+
+                        const viewport = page.getViewport({ scale: 1.5 });
+                        const canvas = document.createElement('canvas');
+                        canvas.width = viewport.width;
+                        canvas.height = viewport.height;
+                        canvas.style.cssText = 'width:100%;height:auto;display:block;background:#fff;border-radius:8px;box-shadow:0 2px 10px rgba(15,23,42,0.08)';
+
+                        const ctx = canvas.getContext('2d');
+                        await page.render({ canvasContext: ctx, viewport }).promise;
+                        container.appendChild(canvas);
+                    }
+
+                    this.pdfLoading = false;
+                } catch (err) {
+                    if (token !== this.pdfRenderToken) return;
+                    this.pdfLoading = false;
+                    this.pdfError = err?.message || 'Pratinjau PDF tidak dapat ditampilkan.';
+                }
             }
         }
     }

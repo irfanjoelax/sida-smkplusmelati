@@ -27,12 +27,12 @@
                                  style="padding:14px 18px;border-bottom:1px solid #f1f5f9;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:background .15s"
                                  onmouseover="if(activeIdx !== {{ $idx }}) this.style.background='#f8faff'"
                                  onmouseout="if(activeIdx !== {{ $idx }}) this.style.background='transparent'">
-                                <div style="display:flex;align-items:center;gap:10px">
-                                    <div style="width:36px;height:36px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px">
+                                <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">
+                                    <div style="width:36px;height:36px;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0">
                                         📁
                                     </div>
-                                    <div>
-                                        <div style="font-size:13px;font-weight:700;color:#1e3a8a;font-family:'Plus Jakarta Sans',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px">{{ $item['file_name'] }}</div>
+                                    <div style="min-width:0;flex:1">
+                                        <div style="font-size:13px;font-weight:700;color:#1e3a8a;font-family:'Plus Jakarta Sans',sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ $item['file_name'] }}</div>
                                         <div style="font-size:11px;color:#d97706;font-weight:600;margin-top:2px">{{ $item['detected_type'] }} · {{ $item['confidence'] }}%</div>
                                     </div>
                                 </div>

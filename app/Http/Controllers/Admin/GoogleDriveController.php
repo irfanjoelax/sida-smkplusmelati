@@ -25,8 +25,8 @@ class GoogleDriveController extends Controller
         }
 
         if (!$gdrive->isConfigured()) {
-            return redirect()->route('admin.upload')
-                ->with('error', 'Google Drive belum dikonfigurasi di .env (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_DRIVE_FOLDER_ID).');
+            return redirect()->route('admin.settings')
+                ->with('error', 'Google Drive belum dikonfigurasi. Silakan isi Client ID, Client Secret, dan Folder ID di Pengaturan Sistem.');
         }
 
         $authUrl = $gdrive->getAuthorizationUrl();
@@ -155,8 +155,8 @@ class GoogleDriveController extends Controller
 
         return response()->json([
             'access_token' => $token,
-            'client_id'    => config('services.google.client_id'),
-            'api_key'      => config('services.google.api_key', ''),
+            'client_id'    => GoogleDriveService::getConfig('client_id'),
+            'api_key'      => GoogleDriveService::getConfig('api_key', ''),
         ]);
     }
 }

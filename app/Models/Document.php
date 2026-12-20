@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Services\GoogleDriveService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Support\Facades\Storage;
 
 class Document extends Model
 {
@@ -27,6 +28,8 @@ class Document extends Model
         'status',
     ];
 
+    protected $appends = ['is_stamped'];
+
     // Document types
     const TYPES = [
         'Ijazah',
@@ -36,6 +39,7 @@ class Document extends Model
         'Sertifikat',
         'Surat Tugas',
         'Surat Keputusan',
+        'Surat Keluar',
         'Dokumen Lainnya',
     ];
 
@@ -47,8 +51,47 @@ class Document extends Model
         'Sertifikat'       => ['emoji' => '🏆', 'color' => 'text-orange-700', 'bg' => 'bg-orange-50', 'border' => 'border-orange-200'],
         'Surat Tugas'      => ['emoji' => '📝', 'color' => 'text-cyan-700',   'bg' => 'bg-cyan-50',   'border' => 'border-cyan-200'],
         'Surat Keputusan'  => ['emoji' => '⚖️', 'color' => 'text-red-700',    'bg' => 'bg-red-50',    'border' => 'border-red-200'],
+        'Surat Keluar'     => ['emoji' => '📤', 'color' => 'text-indigo-700', 'bg' => 'bg-indigo-50', 'border' => 'border-indigo-200'],
         'Dokumen Lainnya'  => ['emoji' => '📁', 'color' => 'text-gray-700',   'bg' => 'bg-gray-50',   'border' => 'border-gray-200'],
     ];
+
+    /**
+     * Get dynamic list of document types from SystemSetting, falling back to self::TYPES.
+     */
+    public static function getTypes(): array
+    {
+        $raw = SystemSetting::getValue('document_types');
+        if ($raw) {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded)) {
+                $clean = array_values(array_unique(array_filter(array_map(
+                    fn($v) => trim((string) $v),
+                    $decoded
+                ), fn($v) => $v !== '')));
+
+                if (!empty($clean)) {
+                    return $clean;
+                }
+            }
+        }
+
+        return self::TYPES;
+    }
+
+    /**
+     * Get metadata map for all configured document types.
+     */
+    public static function getTypeMetaMap(): array
+    {
+        $map = [];
+        $defaultMeta = ['emoji' => '📄', 'color' => 'text-indigo-700', 'bg' => 'bg-indigo-50', 'border' => 'border-indigo-200'];
+
+        foreach (self::getTypes() as $type) {
+            $map[$type] = self::TYPE_META[$type] ?? $defaultMeta;
+        }
+
+        return $map;
+    }
 
     public function blockchainEntry()
     {
@@ -57,7 +100,10 @@ class Document extends Model
 
     public function getTypeMeta(): array
     {
-        return self::TYPE_META[$this->document_type] ?? self::TYPE_META['Dokumen Lainnya'];
+        $map = self::getTypeMetaMap();
+        return $map[$this->document_type]
+            ?? self::TYPE_META[$this->document_type]
+            ?? self::TYPE_META['Dokumen Lainnya'];
     }
 
     /**
@@ -75,6 +121,23 @@ class Document extends Model
     public function getGdriveFileId(): ?string
     {
         return $this->isGdriveFile() ? GoogleDriveService::parseFileId($this->file_path) : null;
+    }
+
+    public function getIsStampedAttribute(): bool
+    {
+        return $this->isStamped();
+    }
+
+    /**
+     * Check whether the document already has a stamped barcode file.
+     */
+    public function isStamped(): bool
+    {
+        if (empty($this->file_path)) {
+            return false;
+        }
+        $ext = pathinfo($this->file_name ?: 'document.pdf', PATHINFO_EXTENSION) ?: 'pdf';
+        return Storage::exists('documents/' . $this->id . '_stamped.' . $ext);
     }
 
     public function getFormattedUploadedAt(): string

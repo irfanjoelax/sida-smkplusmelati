@@ -424,7 +424,7 @@
             return;
         }
         if (!GDRIVE_API_KEY || GDRIVE_API_KEY === 'your_google_api_key_here') {
-            alert('GOOGLE_API_KEY belum diisi di .env.');
+            alert('Google API Key belum diisi di Pengaturan Sistem.');
             return;
         }
         let accessToken = GDRIVE_ACCESS_TOKEN;

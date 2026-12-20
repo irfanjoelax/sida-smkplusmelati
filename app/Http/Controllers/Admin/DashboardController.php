@@ -25,7 +25,7 @@ class DashboardController extends Controller
         $recentActivity = (clone $actQuery)->latest()->take(10)->get();
 
         // Per type stats
-        $docTypes = Document::TYPES;
+        $docTypes = Document::getTypes();
         $typeStats = [];
         foreach ($docTypes as $type) {
             $typeStats[$type] = (clone $docQuery)->where('document_type', $type)->count();

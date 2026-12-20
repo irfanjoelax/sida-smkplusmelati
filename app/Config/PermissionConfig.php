@@ -8,14 +8,14 @@ class PermissionConfig
     public const SUPER_ADMIN    = 'Super Admin';
     public const ADMIN          = 'Admin';
     public const OPERATOR_TU    = 'Operator';       // Operator / Operator/TU
-    public const GURU           = 'Guru';           // Guru / Guru-Guru
+    public const KEPALA_SEKOLAH = 'Kepala Sekolah'; // Hanya menyetujui dokumen
 
     // List of valid roles
     public const ALL_ROLES = [
         self::SUPER_ADMIN,
         self::ADMIN,
         self::OPERATOR_TU,
-        self::GURU,
+        self::KEPALA_SEKOLAH,
     ];
 
     /**
@@ -24,21 +24,21 @@ class PermissionConfig
     public const MATRIX = [
         // Dashboard
         'dashboard.view' => [
-            self::SUPER_ADMIN, self::ADMIN, self::OPERATOR_TU, self::GURU
+            self::SUPER_ADMIN, self::ADMIN, self::OPERATOR_TU, self::KEPALA_SEKOLAH
         ],
 
         // Document Management
         'documents.view' => [
-            self::SUPER_ADMIN, self::ADMIN, self::OPERATOR_TU, self::GURU
+            self::SUPER_ADMIN, self::ADMIN, self::OPERATOR_TU, self::KEPALA_SEKOLAH
         ],
         'documents.upload' => [
-            self::SUPER_ADMIN, self::ADMIN, self::OPERATOR_TU, self::GURU
+            self::SUPER_ADMIN, self::ADMIN, self::OPERATOR_TU
         ],
         'documents.approve' => [
-            self::SUPER_ADMIN
+            self::SUPER_ADMIN, self::KEPALA_SEKOLAH
         ],
         'documents.stamp' => [
-            self::SUPER_ADMIN, self::ADMIN
+            self::SUPER_ADMIN, self::ADMIN, self::OPERATOR_TU
         ],
         'documents.edit' => [
             self::SUPER_ADMIN, self::ADMIN
@@ -47,18 +47,18 @@ class PermissionConfig
             self::SUPER_ADMIN
         ],
         'documents.download' => [
-            self::SUPER_ADMIN, self::ADMIN, self::OPERATOR_TU, self::GURU
+            self::SUPER_ADMIN, self::ADMIN, self::OPERATOR_TU, self::KEPALA_SEKOLAH
         ],
         'documents.print' => [
-            self::SUPER_ADMIN, self::ADMIN
+            self::SUPER_ADMIN, self::ADMIN, self::OPERATOR_TU
         ],
 
         // Standalone Modules
         'upload.page' => [
-            self::SUPER_ADMIN, self::ADMIN, self::OPERATOR_TU, self::GURU
+            self::SUPER_ADMIN, self::ADMIN, self::OPERATOR_TU
         ],
         'batch_upload.page' => [
-            self::SUPER_ADMIN, self::OPERATOR_TU, self::GURU
+            self::SUPER_ADMIN, self::OPERATOR_TU
         ],
         'ocr_review.page' => [
             self::SUPER_ADMIN
@@ -67,7 +67,7 @@ class PermissionConfig
             self::SUPER_ADMIN
         ],
         'activity.view' => [
-            self::SUPER_ADMIN, self::ADMIN, self::OPERATOR_TU, self::GURU
+            self::SUPER_ADMIN, self::ADMIN, self::OPERATOR_TU, self::KEPALA_SEKOLAH
         ],
         'users.manage' => [
             self::SUPER_ADMIN
@@ -83,14 +83,14 @@ class PermissionConfig
     public static function normalizeRole(?string $role): string
     {
         if (!$role) {
-            return self::GURU;
+            return self::OPERATOR_TU;
         }
         $r = trim($role);
         if ($r === 'Operator/TU' || $r === 'Operator TU' || $r === 'TU') {
             return self::OPERATOR_TU;
         }
-        if ($r === 'Guru-Guru' || $r === 'Guru Guru' || $r === 'Staff' || $r === 'staff') {
-            return self::GURU;
+        if ($r === 'Kepala Sekolah' || $r === 'Kepsek' || $r === 'Guru' || $r === 'Guru-Guru' || $r === 'Guru Guru' || $r === 'Staff' || $r === 'staff') {
+            return self::KEPALA_SEKOLAH;
         }
         return $r;
     }
@@ -116,7 +116,7 @@ class PermissionConfig
      */
     public static function can(string $permission): bool
     {
-        $currentRole = session('admin_role', self::GURU);
+        $currentRole = session('admin_role', self::OPERATOR_TU);
         return self::hasPermission($currentRole, $permission);
     }
 
@@ -125,7 +125,7 @@ class PermissionConfig
      */
     public static function scopeDocumentQuery($query)
     {
-        // Super Admin, Admin, Operator/TU, Guru can view documents
+        // Super Admin, Admin, Operator/TU, Kepala Sekolah can view documents
         return $query;
     }
 
@@ -137,8 +137,8 @@ class PermissionConfig
         $role  = self::normalizeRole(session('admin_role'));
         $email = session('admin_email');
 
-        if (in_array($role, [self::GURU, self::OPERATOR_TU], true)) {
-            // Guru & Operator can only view their own activity logs
+        if (in_array($role, [self::KEPALA_SEKOLAH, self::OPERATOR_TU], true)) {
+            // Kepala Sekolah & Operator can only view their own activity logs
             return $query->where('user_email', $email);
         }
 

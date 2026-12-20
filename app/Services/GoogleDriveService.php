@@ -19,8 +19,54 @@ class GoogleDriveService
     const SETTING_ACCESS_TOKEN   = 'gdrive_access_token';
 
     /**
+     * Resolve Google Drive configuration from SystemSetting first, falling back to config/services.php (.env).
+     */
+    public static function getConfig(string $key, mixed $default = null): mixed
+    {
+        $settingKeyMap = [
+            'client_id'     => 'gdrive_client_id',
+            'client_secret' => 'gdrive_client_secret',
+            'redirect'      => 'gdrive_redirect_uri',
+            'folder_id'     => 'gdrive_folder_id',
+            'api_key'       => 'gdrive_api_key',
+            'enabled'       => 'gdrive_enabled',
+        ];
+
+        $settingKey = $settingKeyMap[$key] ?? ('gdrive_' . $key);
+        $fallback   = config("services.google.{$key}", $default);
+
+        return SystemSetting::getValue($settingKey, $fallback);
+    }
+
+    /**
+     * Build a configured GoogleClient instance with Guzzle SSL workaround.
+     */
+    private function createBaseClient(): GoogleClient
+    {
+        $client = new GoogleClient();
+
+        // Configure Guzzle HTTP client to bypass local Laragon invalid cacert.pem path error (cURL error 77)
+        $httpClient = new \GuzzleHttp\Client([
+            'verify'  => false,
+            'timeout' => 30,
+        ]);
+        $client->setHttpClient($httpClient);
+
+        $redirectUri = self::getConfig('redirect') ?: url('/admin/google-drive/callback');
+
+        $client->setClientId(self::getConfig('client_id'));
+        $client->setClientSecret(self::getConfig('client_secret'));
+        $client->setRedirectUri($redirectUri);
+        $client->addScope(GoogleDrive::DRIVE);
+        $client->setAccessType('offline');
+        $client->setPrompt('consent'); // Always force refresh_token return
+
+        return $client;
+    }
+
+    /**
      * Initialize Google Client using OAuth2 Web Application credentials.
-     * The client_id and client_secret come from config/services.php (backed by .env).
+     * Credentials come from SystemSetting (Pengaturan) with .env fallback.
      * The refresh_token is stored in SystemSetting (obtained after one-time authorization).
      */
     public function __construct()
@@ -32,21 +78,7 @@ class GoogleDriveService
         try {
             // Build client into a LOCAL variable first — only assign to $this->client
             // after the full setup succeeds, so setHttpClient() can never be called on null.
-            $client = new GoogleClient();
-
-            // Configure Guzzle HTTP client to bypass local Laragon invalid cacert.pem path error (cURL error 77)
-            $httpClient = new \GuzzleHttp\Client([
-                'verify'  => false,
-                'timeout' => 30,
-            ]);
-            $client->setHttpClient($httpClient);
-
-            $client->setClientId(config('services.google.client_id'));
-            $client->setClientSecret(config('services.google.client_secret'));
-            $client->setRedirectUri(config('services.google.redirect', url('/admin/google-drive/callback')));
-            $client->addScope(GoogleDrive::DRIVE);
-            $client->setAccessType('offline');
-            $client->setPrompt('consent'); // Always force refresh_token return
+            $client = $this->createBaseClient();
 
             // Assign to property only after successful setup
             $this->client = $client;
@@ -84,9 +116,9 @@ class GoogleDriveService
      */
     public function isConfigured(): bool
     {
-        return !empty(config('services.google.client_id'))
-            && !empty(config('services.google.client_secret'))
-            && !empty(config('services.google.folder_id'));
+        return !empty(self::getConfig('client_id'))
+            && !empty(self::getConfig('client_secret'))
+            && !empty(self::getConfig('folder_id'));
     }
 
     /**
@@ -112,17 +144,7 @@ class GoogleDriveService
     public function getAuthorizationUrl(): string
     {
         if (!$this->client) {
-            // Build a fresh client just for URL generation (also apply Guzzle override for Laragon SSL)
-            $client = new GoogleClient();
-            $httpClient = new \GuzzleHttp\Client(['verify' => false, 'timeout' => 30]);
-            $client->setHttpClient($httpClient);
-            $client->setClientId(config('services.google.client_id'));
-            $client->setClientSecret(config('services.google.client_secret'));
-            $client->setRedirectUri(config('services.google.redirect', url('/admin/google-drive/callback')));
-            $client->addScope(GoogleDrive::DRIVE);
-            $client->setAccessType('offline');
-            $client->setPrompt('consent');
-            return $client->createAuthUrl();
+            return $this->createBaseClient()->createAuthUrl();
         }
         return $this->client->createAuthUrl();
     }
@@ -139,19 +161,10 @@ class GoogleDriveService
         // This ensures OAuth can still complete even if initialization had issues.
         if (!$this->client) {
             if (!$this->isConfigured()) {
-                throw new \RuntimeException('Google client tidak terinisialisasi. Periksa GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET di .env');
+                throw new \RuntimeException('Google client tidak terinisialisasi. Periksa Client ID, Client Secret, dan Folder ID di Pengaturan Sistem.');
             }
             try {
-                $freshClient = new GoogleClient();
-                $httpClient  = new \GuzzleHttp\Client(['verify' => false, 'timeout' => 30]);
-                $freshClient->setHttpClient($httpClient);
-                $freshClient->setClientId(config('services.google.client_id'));
-                $freshClient->setClientSecret(config('services.google.client_secret'));
-                $freshClient->setRedirectUri(config('services.google.redirect', url('/admin/google-drive/callback')));
-                $freshClient->addScope(GoogleDrive::DRIVE);
-                $freshClient->setAccessType('offline');
-                $freshClient->setPrompt('consent');
-                $this->client = $freshClient;
+                $this->client = $this->createBaseClient();
                 Log::info('[GoogleDriveService] handleCallback: built fresh client (constructor was null).');
             } catch (\Throwable $e) {
                 throw new \RuntimeException('Google client tidak dapat diinisialisasi: ' . $e->getMessage());
@@ -259,11 +272,11 @@ class GoogleDriveService
                 'Google Drive belum siap. '
                 . ($this->isConfigured()
                     ? 'Hubungkan akun Google Drive terlebih dahulu.'
-                    : 'Pastikan GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, dan GOOGLE_DRIVE_FOLDER_ID sudah diisi di .env.')
+                    : 'Pastikan Client ID, Client Secret, dan Folder ID sudah diisi di Pengaturan Sistem.')
             );
         }
 
-        $folderId = config('services.google.folder_id');
+        $folderId = self::getConfig('folder_id');
         $fileName = $file->getClientOriginalName();
         $mimeType = $file->getMimeType();
 
@@ -384,7 +397,7 @@ class GoogleDriveService
 
         // 2. Fallback: Buat file baru di folder target jika update in-place ditolak Google (misal beda owner akun)
         try {
-            $folderId = config('services.google.folder_id');
+            $folderId = self::getConfig('folder_id');
             $fileName = $originalFileName;
             if (!$fileName) {
                 $meta = $this->getFileMetadata($fileId);

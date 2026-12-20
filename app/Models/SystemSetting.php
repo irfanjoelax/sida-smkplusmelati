@@ -64,8 +64,15 @@ class SystemSetting extends Model
             'sekolah_nama'    => 'SMK Plus Melati',
             'sekolah_alamat'  => 'Jl. Melati No.1, Jakarta Selatan',
             'sekolah_email'   => 'info@smkplusmelati.sch.id',
-            'sekolah_npsn'    => '20100123',
-            'gemini_api_key'  => '',
+            'sekolah_npsn'          => '20100123',
+            'gemini_api_key'        => '',
+            'gdrive_enabled'        => '0',
+            'gdrive_client_id'      => '',
+            'gdrive_client_secret'  => '',
+            'gdrive_redirect_uri'   => '',
+            'gdrive_folder_id'      => '',
+            'gdrive_api_key'        => '',
+            'document_types'        => json_encode(Document::TYPES),
         ];
     }
 }

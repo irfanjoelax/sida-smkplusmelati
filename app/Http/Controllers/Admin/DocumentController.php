@@ -38,8 +38,8 @@ class DocumentController extends Controller
         }
 
         $documents  = $query->latest()->paginate(20)->withQueryString();
-        $docTypes   = Document::TYPES;
-        $typeMeta   = Document::TYPE_META;
+        $docTypes   = Document::getTypes();
+        $typeMeta   = Document::getTypeMetaMap();
         $totalCount = PermissionConfig::scopeDocumentQuery(Document::query())->count();
 
         return view('admin.documents.index', compact('documents', 'docTypes', 'typeMeta', 'totalCount'));
@@ -55,7 +55,7 @@ class DocumentController extends Controller
         $request->validate([
             'owner_name'      => 'required|string|max:255',
             'document_number' => 'required|string|max:255',
-            'document_type'   => 'required|in:' . implode(',', Document::TYPES),
+            'document_type'   => 'required|in:' . implode(',', Document::getTypes()),
             'status'          => 'nullable|in:Terverifikasi,Menunggu Verifikasi,Ditolak',
         ]);
 
@@ -105,7 +105,7 @@ class DocumentController extends Controller
 
         return view('admin.documents.edit', [
             'document' => $document,
-            'docTypes' => Document::TYPES,
+            'docTypes' => Document::getTypes(),
         ]);
     }
 
@@ -119,7 +119,7 @@ class DocumentController extends Controller
         $request->validate([
             'owner_name'      => 'required|string|max:255',
             'document_number' => 'required|string|max:255',
-            'document_type'   => 'required|in:' . implode(',', Document::TYPES),
+            'document_type'   => 'required|in:' . implode(',', Document::getTypes()),
             'status'          => 'required|in:Terverifikasi,Menunggu Verifikasi,Ditolak',
         ]);
 
@@ -256,10 +256,22 @@ class DocumentController extends Controller
             'Expires'       => '0',
         ];
 
+        $isPreview = request()->boolean('preview');
+        $jsonPreview = function (string $bytes, string $mime) use ($noCacheHeaders) {
+            return response()->json([
+                'success' => true,
+                'mime'    => $mime,
+                'data'    => base64_encode($bytes),
+            ], 200, $noCacheHeaders);
+        };
+
         // Jika dipanggil untuk pratinjau dokumen asli bersih (misal pada halaman stamp)
         if (request()->boolean('original') && Storage::exists($originalPath)) {
             $path = Storage::path($originalPath);
             $mime = $document->file_mime ?: mime_content_type($path);
+            if ($isPreview) {
+                return $jsonPreview(file_get_contents($path), $mime);
+            }
             return response()->file($path, array_merge($noCacheHeaders, [
                 'Content-Type'        => $mime,
                 'Content-Disposition' => 'inline; filename="' . ($document->file_name ?: 'document.' . $ext) . '"',
@@ -270,6 +282,9 @@ class DocumentController extends Controller
         if (Storage::exists($stampedPath)) {
             $path = Storage::path($stampedPath);
             $mime = $document->file_mime ?: mime_content_type($path);
+            if ($isPreview) {
+                return $jsonPreview(file_get_contents($path), $mime);
+            }
             return response()->file($path, array_merge($noCacheHeaders, [
                 'Content-Type'        => $mime,
                 'Content-Disposition' => 'inline; filename="' . ($document->file_name ?: 'document.' . $ext) . '"',
@@ -289,6 +304,9 @@ class DocumentController extends Controller
                 if ($content !== null) {
                     $mime     = $document->file_mime ?: 'application/pdf';
                     $fileName = $document->file_name ?: 'document.pdf';
+                    if ($isPreview) {
+                        return $jsonPreview($content, $mime);
+                    }
 
                     return response($content, 200, array_merge($noCacheHeaders, [
                         'Content-Type'        => $mime,
@@ -310,6 +328,9 @@ class DocumentController extends Controller
         $path     = Storage::path($document->file_path);
         $mime     = $document->file_mime ?: mime_content_type($path);
         $fileName = $document->file_name ?: basename($document->file_path);
+        if ($isPreview) {
+            return $jsonPreview(file_get_contents($path), $mime);
+        }
 
         return response()->file($path, array_merge($noCacheHeaders, [
             'Content-Type'        => $mime,
@@ -325,19 +346,19 @@ class DocumentController extends Controller
         }
 
         $settings         = \App\Models\SystemSetting::getAll();
-        $docTypes         = Document::TYPES;
-        $typeMeta         = Document::TYPE_META;
+        $docTypes         = Document::getTypes();
+        $typeMeta         = Document::getTypeMetaMap();
         $gdrive           = new GoogleDriveService();
         $gdriveConfigured = $gdrive->isConfigured();
         $gdriveConnected  = $gdrive->isConnected();
         $gdriveReady      = $gdrive->isReady();
-        $googleClientId   = config('services.google.client_id', '');
-        $googleApiKey     = config('services.google.api_key', '');
+        $googleClientId   = GoogleDriveService::getConfig('client_id', '');
+        $googleApiKey     = GoogleDriveService::getConfig('api_key', '');
 
         // Build a diagnostic error message shown in the upload form
         $gdriveError = null;
         if (!$gdriveConfigured) {
-            $gdriveError = 'Google Drive belum dikonfigurasi. Isi GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, dan GOOGLE_DRIVE_FOLDER_ID di file .env.';
+            $gdriveError = 'Google Drive belum dikonfigurasi. Isi Client ID, Client Secret, dan Folder ID di menu Pengaturan Sistem.';
         } elseif (!$gdriveConnected) {
             $gdriveError = 'Google Drive belum terhubung. Klik tombol "Hubungkan Google Drive" di bawah.';
         } elseif (!$gdriveReady) {
@@ -368,7 +389,7 @@ class DocumentController extends Controller
             'document_file'   => $uploadSource === 'local' ? 'required|file|max:20480|mimes:pdf,jpg,jpeg,png' : 'nullable|file|max:20480|mimes:pdf,jpg,jpeg,png',
             'owner_name'      => 'required|string|max:255',
             'document_number' => 'required|string|max:255',
-            'document_type'   => 'required|in:' . implode(',', Document::TYPES),
+            'document_type'   => 'required|in:' . implode(',', Document::getTypes()),
             'status'          => 'nullable|in:Terverifikasi,Menunggu Verifikasi,Ditolak',
         ]);
 
@@ -542,6 +563,7 @@ class DocumentController extends Controller
         $customX     = $request->filled('x_ratio') ? (float)$request->input('x_ratio') : null;
         $customY     = $request->filled('y_ratio') ? (float)$request->input('y_ratio') : null;
         $customPage  = $request->filled('page_num') ? (int)$request->input('page_num') : null;
+        $customSize  = $request->filled('size_ratio') ? max(0.05, min(0.40, (float)$request->input('size_ratio'))) : null;
 
         $ext = pathinfo($document->file_name ?: 'document.pdf', PATHINFO_EXTENSION) ?: 'pdf';
         $originalPath = 'documents/' . $document->id . '_original.' . $ext;
@@ -589,7 +611,8 @@ class DocumentController extends Controller
             $verifyUrl,
             $customX,
             $customY,
-            $customPage
+            $customPage,
+            $customSize
         );
 
         if (!$success) {

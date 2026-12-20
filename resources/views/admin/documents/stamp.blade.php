@@ -40,6 +40,7 @@
             <input type="hidden" name="x_ratio" id="form_x_ratio" value="0.635">
             <input type="hidden" name="y_ratio" id="form_y_ratio" value="0.740">
             <input type="hidden" name="page_num" id="form_page_num" value="1">
+            <input type="hidden" name="size_ratio" id="form_size_ratio" value="0.12">
 
             <a href="{{ route('admin.documents') }}" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
                 Batal
@@ -178,7 +179,7 @@
                 <!-- Draggable Barcode Box Overlay (Transparan Tanpa Background) -->
                 <div id="qrBox" 
                      class="absolute z-20 cursor-grab active:cursor-grabbing border-2 border-dashed border-indigo-600 rounded-lg bg-indigo-50/15 p-0.5 flex flex-col items-center justify-center transition-shadow shadow-md hover:shadow-xl shadow-indigo-950/20"
-                     style="width: 70px; height: 70px; transform: translate(-50%, -50%); left: 63.5%; top: 74%;">
+                     style="width: 70px; height: 70px; transform: translate(-50%, -50%); left: 63.5%; top: 74%; touch-action: none;">
                     <!-- QR Code binary lokal base64 transparan (tanpa background putih) -->
                     <img src="data:image/png;base64,{{ App\Services\QrCodeService::generateBase64($verifyUrl, 180) }}"
                          alt="QR" class="w-full h-full object-contain pointer-events-none rounded-xs">
@@ -243,6 +244,10 @@ document.addEventListener('DOMContentLoaded', function() {
         qrBox.style.width  = pixelSize + 'px';
         qrBox.style.height = pixelSize + 'px';
         labelSize.textContent = sizePct + '% Dokumen';
+        const sizeInput = document.getElementById('form_size_ratio');
+        if (sizeInput) {
+            sizeInput.value = (sizePct / 100).toFixed(4);
+        }
     }
 
     window.setPreset = function(x, y) {
@@ -362,7 +367,7 @@ document.addEventListener('DOMContentLoaded', function() {
     // ── Document Loading Logic (PDF vs Image) ──────────────────────────────
     @if($isPdf)
         // PDF Loading via PDF.js
-        const pdfUrl = "{{ route('admin.documents.file', ['document' => $document->id, 'original' => 1]) }}?v={{ time() }}";
+        const pdfUrl = "{!! route('admin.documents.file', ['document' => $document->id, 'original' => 1, 'preview' => 1]) !!}&v={{ time() }}";
         const pdfCanvas = document.getElementById('pdfCanvas');
         const ctx = pdfCanvas.getContext('2d');
         const pdfPageSelect = document.getElementById('pdfPageSelect');
@@ -406,7 +411,20 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         }
 
-        pdfjsLib.getDocument(pdfUrl).promise.then(function(doc) {
+        fetch(pdfUrl, { credentials: 'same-origin' })
+            .then(function(res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
+            .then(function(json) {
+                const binStr = atob(json.data);
+                const bytes = new Uint8Array(binStr.length);
+                for (let i = 0; i < binStr.length; i++) {
+                    bytes[i] = binStr.charCodeAt(i);
+                }
+                return pdfjsLib.getDocument({ data: bytes }).promise;
+            })
+            .then(function(doc) {
             pdfDoc = doc;
 
             // Populate page select dropdown

@@ -36,7 +36,7 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Drs. M. Taufik',
                 'email' => 'taufik@smkplusmelati.sch.id',
                 'password' => bcrypt('securepassword'),
-                'role' => 'Guru',
+                'role' => 'Kepala Sekolah',
                 'status' => 'Aktif',
                 'last_login' => '3 hari yang lalu'
             ]

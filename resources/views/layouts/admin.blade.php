@@ -42,6 +42,11 @@
 
     <style>
         * { box-sizing: border-box; }
+        html, body {
+            max-width: 100%;
+            overflow-x: clip;
+            -webkit-overflow-scrolling: touch;
+        }
         body {
             font-family: 'Inter', sans-serif;
             background-color: #f1f5f9;
@@ -66,6 +71,8 @@
             flex-direction: column;
             position: fixed;
             left: 0; top: 0; bottom: 0;
+            height: 100dvh;
+            max-height: 100dvh;
             z-index: 50;
             overflow: hidden;
         }
@@ -74,8 +81,10 @@
             transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
             display: flex;
             flex-direction: column;
-            min-height: 100vh;
+            min-height: 100dvh;
+            min-width: 0;
             width: 100%;
+            overflow-x: clip;
         }
 
         /* Desktop Mode (>= 1024px) */
@@ -117,13 +126,29 @@
             #main-content {
                 margin-left: 0 !important;
                 width: 100% !important;
+                min-width: 0 !important;
+            }
+            #main-header {
+                padding: 0 14px !important;
+                gap: 10px !important;
+            }
+            .toggle-btn, .notif-btn {
+                min-width: 44px;
+                min-height: 44px;
             }
         }
 
         /* Mobile Bottom Nav Bar */
         .mobile-bottom-bar {
-            padding-bottom: env(safe-area-inset-bottom, 8px);
+            padding-bottom: max(6px, env(safe-area-inset-bottom, 8px));
         }
+        .mobile-bottom-bar a,
+        .mobile-bottom-bar button {
+            min-width: 44px;
+            min-height: 44px;
+        }
+
+        /* Nav scroll area */
 
         /* Brand Header */
         .sidebar-brand {
@@ -258,7 +283,13 @@
         }
 
         /* Nav scroll area */
-        .nav-scroll { flex: 1; padding: 14px 10px; overflow-y: auto; }
+        .nav-scroll {
+            flex: 1;
+            padding: 14px 10px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+        }
         .nav-group + .nav-group { margin-top: 16px; }
 
         /* ═══ HEADER ═══ */
@@ -369,7 +400,7 @@
         .school-tagline { font-size: 9px; color: #94a3b8; line-height: 1.2; margin-top: 1px; }
     </style>
 </head>
-<body x-data="adminLayout()">
+<body x-data="adminLayout()" :class="{ 'overflow-hidden': isMobile && mobileSidebarOpen }">
 
     <!-- Mobile Backdrop -->
     <div x-show="isMobile && mobileSidebarOpen"
@@ -574,7 +605,7 @@
         </header>
 
         <!-- Page Content -->
-        <main class="flex-1 p-3.5 sm:p-5 lg:p-6 pb-24 md:pb-8">
+        <main class="flex-1 min-w-0 w-full p-3.5 sm:p-5 lg:p-6 pb-24 md:pb-8">
             @if(session('success'))
                 <div style="margin-bottom:16px;padding:12px 16px;border-radius:10px;display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:600;background:#f0fdf4;border:1px solid #86efac;color:#166534"
                      x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4500)">
