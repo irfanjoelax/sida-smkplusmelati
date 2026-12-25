@@ -32,6 +32,7 @@ class QrCodeService
                     'eccLevel'         => EccLevel::H, // 30% Error Correction (BSrE & TTE Standard)
                     'outputBase64'     => false,
                     'scale'            => $scale,
+                    'addLogoSpace'     => $withLogo,
                     'logoSpaceWidth'   => $logoModules,
                     'logoSpaceHeight'  => $logoModules,
                     'returnResource'   => true,
@@ -135,7 +136,7 @@ class QrCodeService
         // Sematkan logo sekolah di tengah jika diminta
         if ($withLogo) {
             $boxPx = ($logoModules ?: 11) * $scale;
-            self::drawCenterLogoBadge($dest, $w, $h, $boxPx);
+            self::drawCenterLogoBadge($dest, $w, $h, $boxPx, $transparent);
         }
 
         // Resize ke ukuran target jika diminta
@@ -201,7 +202,7 @@ class QrCodeService
 
         if ($withLogo) {
             $boxPx = (int)($w * 0.24);
-            self::drawCenterLogoBadge($dest, $w, $h, $boxPx);
+            self::drawCenterLogoBadge($dest, $w, $h, $boxPx, $transparent);
         }
 
         if ($targetSize && ($w !== $targetSize || $h !== $targetSize)) {
@@ -226,7 +227,7 @@ class QrCodeService
     /**
      * Menggambar badge putih solid yang rapi dan menempelkan logo SMK Plus Melati tepat di tengah.
      */
-    private static function drawCenterLogoBadge(\GdImage $canvas, int $w, int $h, int $boxPx): void
+    private static function drawCenterLogoBadge(\GdImage $canvas, int $w, int $h, int $boxPx, bool $transparent = true): void
     {
         $barcodePath = function_exists('public_path') 
             ? public_path('images/barcode-logo.png') 
@@ -256,14 +257,25 @@ class QrCodeService
         $boxX = $centerX - (int)($boxPx / 2);
         $boxY = $centerY - (int)($boxPx / 2);
 
+        // Pastikan area tengah benar-benar kosong (tanpa modul QR)
+        imagealphablending($canvas, false);
+        $clearColor = $transparent
+            ? imagecolorallocatealpha($canvas, 0, 0, 0, 127)
+            : imagecolorallocate($canvas, 255, 255, 255);
+        imagefilledrectangle($canvas, $boxX, $boxY, $boxX + $boxPx, $boxY + $boxPx, $clearColor);
+
         imagealphablending($canvas, true);
 
-        // Logo sekolah proporsional transparan langsung di tengah (tanpa kotak latar putih)
-        $pad = max(1, (int)($boxPx * 0.04));
-        $logoDestX = $boxX + $pad;
-        $logoDestY = $boxY + $pad;
-        $logoW = $boxPx - ($pad * 2);
-        $logoH = $boxPx - ($pad * 2);
+        // Gambar logo proporsional di dalam kotak tengah
+        $pad = max(2, (int)($boxPx * 0.08));
+        $maxW = max(1, $boxPx - ($pad * 2));
+        $maxH = max(1, $boxPx - ($pad * 2));
+        $ratio = min($maxW / max(1, $origLogoW), $maxH / max(1, $origLogoH));
+
+        $logoW = max(1, (int)round($origLogoW * $ratio));
+        $logoH = max(1, (int)round($origLogoH * $ratio));
+        $logoDestX = $centerX - (int)($logoW / 2);
+        $logoDestY = $centerY - (int)($logoH / 2);
 
         imagecopyresampled(
             $canvas,

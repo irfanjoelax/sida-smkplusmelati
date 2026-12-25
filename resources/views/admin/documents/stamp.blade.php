@@ -40,7 +40,7 @@
             <input type="hidden" name="x_ratio" id="form_x_ratio" value="0.635">
             <input type="hidden" name="y_ratio" id="form_y_ratio" value="0.740">
             <input type="hidden" name="page_num" id="form_page_num" value="1">
-            <input type="hidden" name="size_ratio" id="form_size_ratio" value="0.12">
+            <input type="hidden" name="size_ratio" id="form_size_ratio" value="0.1400">
 
             <a href="{{ route('admin.documents') }}" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors">
                 Batal
@@ -178,8 +178,8 @@
 
                 <!-- Draggable Barcode Box Overlay (Transparan Tanpa Background) -->
                 <div id="qrBox" 
-                     class="absolute z-20 cursor-grab active:cursor-grabbing border-2 border-dashed border-indigo-600 rounded-lg bg-indigo-50/15 p-0.5 flex flex-col items-center justify-center transition-shadow shadow-md hover:shadow-xl shadow-indigo-950/20"
-                     style="width: 70px; height: 70px; transform: translate(-50%, -50%); left: 63.5%; top: 74%; touch-action: none;">
+                     class="absolute z-20 cursor-grab active:cursor-grabbing rounded-xs bg-indigo-50/10 p-0 flex flex-col items-center justify-center transition-shadow shadow-md hover:shadow-xl shadow-indigo-950/20"
+                     style="width: 70px; height: 70px; outline: 2px dashed #4f46e5; outline-offset: 0px; transform: translate(-50%, -50%); left: 63.5%; top: 74%; touch-action: none;">
                     <!-- QR Code binary lokal base64 transparan (tanpa background putih) -->
                     <img src="data:image/png;base64,{{ App\Services\QrCodeService::generateBase64($verifyUrl, 180) }}"
                          alt="QR" class="w-full h-full object-contain pointer-events-none rounded-xs">
@@ -239,8 +239,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     function updateBoxSize(sizePct) {
         currentSizePct = sizePct;
-        const stageWidth = stageWrapper.offsetWidth;
-        const pixelSize = Math.max(45, Math.round(stageWidth * (sizePct / 100)));
+        const stageWidth = stageWrapper.clientWidth || stageWrapper.offsetWidth;
+        const pixelSize = Math.round(stageWidth * (sizePct / 100));
         qrBox.style.width  = pixelSize + 'px';
         qrBox.style.height = pixelSize + 'px';
         labelSize.textContent = sizePct + '% Dokumen';
@@ -249,6 +249,12 @@ document.addEventListener('DOMContentLoaded', function() {
             sizeInput.value = (sizePct / 100).toFixed(4);
         }
     }
+
+    window.addEventListener('resize', function() {
+        if (!stageWrapper.classList.contains('hidden')) {
+            updateBoxSize(currentSizePct);
+        }
+    });
 
     window.setPreset = function(x, y) {
         updateBoxPosition(x, y);

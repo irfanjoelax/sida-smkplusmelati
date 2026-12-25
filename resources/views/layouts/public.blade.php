@@ -16,8 +16,7 @@
         (function() {
             try {
                 var savedTheme = localStorage.getItem('sida_theme') || localStorage.getItem('vela_theme');
-                var systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                if (savedTheme === 'dark' || (!savedTheme && systemDark)) {
+                if (savedTheme === 'dark') {
                     document.documentElement.classList.add('dark');
                 } else {
                     document.documentElement.classList.remove('dark');
@@ -191,6 +190,8 @@
         html.dark h3[style*="color:#0f172a"],
         html.dark span[style*="color:#0f172a"],
         html.dark p[style*="color:#0f172a"],
+        html.dark div[style*="color:#0f172a"],
+        html.dark code[style*="color:#0f172a"],
         html.dark td[style*="color:#0f172a"] {
             color: #f8fafc !important;
         }

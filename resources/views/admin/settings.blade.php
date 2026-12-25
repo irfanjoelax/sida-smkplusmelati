@@ -5,8 +5,66 @@
 
 @section('content')
 <div style="max-width:760px">
-    <form action="{{ route('admin.settings.update') }}" method="POST" style="display:flex;flex-direction:column;gap:20px">
+    <form action="{{ route('admin.settings.update') }}" method="POST" enctype="multipart/form-data" style="display:flex;flex-direction:column;gap:20px">
         @csrf
+
+        <!-- Logo & Identitas Visual -->
+        <div style="background:#fff;border:1.5px solid #e0e7ff;border-radius:14px;padding:22px;box-shadow:0 1px 6px rgba(37,99,235,0.07)">
+            <h3 style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;color:#1e3a8a;font-size:14px;display:flex;align-items:center;gap:10px;margin:0 0 8px">
+                <div style="width:36px;height:36px;border-radius:10px;background:#eff6ff;border:1.5px solid #bfdbfe;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                    <i data-lucide="image" style="width:16px;height:16px;color:#2563eb"></i>
+                </div>
+                Logo Aplikasi &amp; Tengah QR Code
+            </h3>
+            <p style="font-size:12px;color:#64748b;margin:0 0 16px">
+                Unggah logo PNG transparan (maks. 2 MB). Gambar otomatis dikonversi ke format PNG agar langsung tampil di website dan tengah QR Code.
+            </p>
+
+            @php
+                $schoolLogoVer = file_exists(public_path('images/school-logo.png')) ? filemtime(public_path('images/school-logo.png')) : time();
+                $barcodeLogoVer = file_exists(public_path('images/barcode-logo.png')) ? filemtime(public_path('images/barcode-logo.png')) : time();
+            @endphp
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px">
+                <!-- Logo Utama -->
+                <div style="padding:14px;background:#f8faff;border:1.5px solid #dbeafe;border-radius:12px;display:flex;flex-direction:column;gap:10px"
+                     x-data="{ preview: '{{ asset('images/school-logo.png') }}?v={{ $schoolLogoVer }}' }">
+                    <div style="display:flex;align-items:center;gap:12px">
+                        <div style="width:56px;height:56px;border-radius:10px;background:#fff;border:1px solid #cbd5e1;display:flex;align-items:center;justify-content:center;padding:6px;flex-shrink:0">
+                            <img :src="preview" alt="Logo Utama" style="max-width:100%;max-height:100%;object-fit:contain">
+                        </div>
+                        <div>
+                            <div style="font-size:12.5px;font-weight:700;color:#1e3a8a">Logo Utama Aplikasi</div>
+                            <div style="font-size:11px;color:#64748b">Navbar, Login, Sidebar &amp; Favicon</div>
+                        </div>
+                    </div>
+                    <input type="file" name="logo_utama" accept="image/png,image/jpeg,image/webp"
+                           @change="if ($event.target.files[0]) preview = URL.createObjectURL($event.target.files[0])"
+                           style="font-size:12px;color:#475569;width:100%">
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:11.5px;color:#334155;font-weight:600">
+                        <input type="checkbox" name="sync_barcode_logo" value="1" checked style="accent-color:#2563eb;cursor:pointer">
+                        <span>Gunakan juga untuk logo tengah QR Code</span>
+                    </label>
+                </div>
+
+                <!-- Logo Barcode -->
+                <div style="padding:14px;background:#f8faff;border:1.5px solid #dbeafe;border-radius:12px;display:flex;flex-direction:column;gap:10px"
+                     x-data="{ preview: '{{ asset('images/barcode-logo.png') }}?v={{ $barcodeLogoVer }}' }">
+                    <div style="display:flex;align-items:center;gap:12px">
+                        <div style="width:56px;height:56px;border-radius:10px;background:#fff;border:1px solid #cbd5e1;display:flex;align-items:center;justify-content:center;padding:6px;flex-shrink:0">
+                            <img :src="preview" alt="Logo Barcode" style="max-width:100%;max-height:100%;object-fit:contain">
+                        </div>
+                        <div>
+                            <div style="font-size:12.5px;font-weight:700;color:#1e3a8a">Logo Tengah QR Code</div>
+                            <div style="font-size:11px;color:#64748b">Opsional jika ingin berbeda dari logo utama</div>
+                        </div>
+                    </div>
+                    <input type="file" name="logo_barcode" accept="image/png,image/jpeg,image/webp"
+                           @change="if ($event.target.files[0]) preview = URL.createObjectURL($event.target.files[0])"
+                           style="font-size:12px;color:#475569;width:100%">
+                </div>
+            </div>
+        </div>
         
         <!-- Profile Sekolah -->
         <div style="background:#fff;border:1.5px solid #e0e7ff;border-radius:14px;padding:22px;box-shadow:0 1px 6px rgba(37,99,235,0.07)">

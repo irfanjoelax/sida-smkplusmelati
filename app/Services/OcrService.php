@@ -57,9 +57,11 @@ class OcrService
 
         // ── Fallback jika Python offline ─────────────────────────────────────
         if (!$metadata) {
-            $rawText      = self::generateSimulatedText($fileName, $docType);
+            $detectedFromName = self::classifyDocument('', $fileName);
+            $effectiveDocType = $detectedFromName !== 'Dokumen Lainnya' ? $detectedFromName : $docType;
+            $rawText      = self::generateSimulatedText($fileName, $effectiveDocType);
             $addLog("⚡ [3/5] Klasifikasi dokumen (Fallback Regex)...");
-            $documentType = self::classifyDocument($rawText, $fileName);
+            $documentType = $detectedFromName !== 'Dokumen Lainnya' ? $detectedFromName : self::classifyDocument($rawText, $fileName);
             $addLog("✓ Jenis Dokumen: {$documentType}");
             $addLog("⚡ [4/5] Ekstraksi metadata (Fallback Regex)...");
             $metadata = self::extractMetadata($rawText, $fileName, $documentType);
@@ -236,13 +238,14 @@ Wajib mengembalikan output HANYA dalam format JSON mentah yang valid, tanpa form
     private static function classifyDocument(string $text, string $fileName): string
     {
         $t = strtolower($text . ' ' . $fileName);
-        if (str_contains($t, 'ijazah') || str_contains($t, 'lulus')) return 'Ijazah';
-        if (str_contains($t, 'rapor') || str_contains($t, 'raport')) return 'Rapor';
-        if (str_contains($t, 'transkrip')) return 'Transkrip Nilai';
-        if (str_contains($t, 'sertifikat') || str_contains($t, 'certificate')) return 'Sertifikat';
+        if (str_contains($t, 'surat keluar') || str_contains($t, 'pemberitahuan') || str_contains($t, 'pengumuman') || str_contains($t, 'edaran') || str_contains($t, 'undangan')) return 'Surat Keluar';
         if (str_contains($t, 'surat tugas')) return 'Surat Tugas';
         if (str_contains($t, 'surat keputusan') || str_contains($t, ' sk ')) return 'Surat Keputusan';
         if (str_contains($t, 'surat keterangan') || str_contains($t, 'keterangan')) return 'Surat Keterangan';
+        if (str_contains($t, 'sertifikat') || str_contains($t, 'certificate')) return 'Sertifikat';
+        if (str_contains($t, 'transkrip')) return 'Transkrip Nilai';
+        if (str_contains($t, 'rapor') || str_contains($t, 'raport')) return 'Rapor';
+        if (str_contains($t, 'ijazah') || str_contains($t, 'lulus')) return 'Ijazah';
         return 'Dokumen Lainnya';
     }
 
@@ -358,6 +361,10 @@ Wajib mengembalikan output HANYA dalam format JSON mentah yang valid, tanpa form
 
         if (str_contains($name, 'uismll') || str_contains($name, 'abel') || str_contains($name, 'kayangan')) {
             return "KEMENTERIAN PENDIDIKAN DASAR DAN MENENGAH\nREPUBLIK INDONESIA\nIJAZAH\nSEKOLAH MENENGAH ATAS\nTAHUN AJARAN 2024/2025\nDengan ini menyatakan bahwa:\n{$cleanName}\ntempat, tanggal lahir: Mataram, 17 Mei 2007\nNomor Induk Siswa Nasional: 0071234567\nLULUS\ndari SMAN 1 KAYANGAN\nNomor Pokok Sekolah Nasional: 50200385\nBerdasarkan Keputusan Kepala SMAN 1 KAYANGAN Nomor 422.1/113/V/SMA.01/2025 Tanggal 5 Mei 2025\nKabupaten Lombok Utara, 9 Mei 2025\nKepala,\nMoch. Fatkoer Rohman, S.Pd., M.Pd.";
+        }
+        if (str_contains($name, 'pemberitahuan') || str_contains($name, 'pengumuman') || str_contains($name, 'edaran') || str_contains($name, 'undangan') || str_contains($name, 'surat keluar') || str_contains($type, 'surat keluar')) {
+            $docYear = preg_match('/\b(20\d{2})\b/', $fileName, $ym) ? $ym[1] : date('Y');
+            return "SURAT KELUAR\nSMK PLUS MELATI\nPerihal : {$cleanName}\nTahun : {$docYear}";
         }
         if (str_contains($name, 'ijazah') || str_contains($name, 'iqbal') || str_contains($name, 'fauzi') || str_contains($type, 'ijazah')) {
             return "KEMENTERIAN PENDIDIKAN DAN KEBUDAYAAN\nREPUBLIK INDONESIA\nIJAZAH SEKOLAH MENENGAH\nNomor Ijazah : M-SMK/06-3/0012345\nNama : {$upperName}\nNomor Peserta : 2-25-09-09-015-108-1\nNomor Induk : 0058912345\nLULUS\nTahun Pelajaran 2024/2025";
